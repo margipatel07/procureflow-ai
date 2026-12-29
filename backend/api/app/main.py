@@ -1,13 +1,10 @@
 from fastapi import FastAPI, HTTPException
-from sqlalchemy import create_engine, text
+from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
+from app.core.db import engine 
 from app.core.config import settings
 
-engine = create_engine(
-    settings.database_url,
-    pool_pre_ping=True,
-)
 
 app = FastAPI(title=settings.app_name, version="0.1.0")
 
