@@ -11,6 +11,7 @@ from app.core.db import Base
 if TYPE_CHECKING:
     from app.models.user import User
     from app.models.vendor import Vendor
+    from app.models.catalogue_item import CatalogueItem
 
 
 class Organization(Base):
@@ -39,3 +40,7 @@ class Organization(Base):
 
     users: Mapped[list["User"]] = relationship(back_populates="organization")
     vendors: Mapped[list["Vendor"]] = relationship(back_populates="organization")
+    catalogue_items: Mapped[list["CatalogueItem"]] = relationship(
+    back_populates="organization",
+    cascade="all, delete-orphan",
+)
