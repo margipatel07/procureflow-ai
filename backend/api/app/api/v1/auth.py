@@ -20,18 +20,27 @@ class TokenResponse(BaseModel):
 
 
 @router.post("/login", response_model=TokenResponse)
-def login(payload: LoginRequest, db: Session = Depends(get_db)):
+def login(payload: LoginRequest, db: Session = Depends(get_db)) -> TokenResponse:
     user = db.query(User).filter(User.email == payload.email).first()
 
-    # अगर User मॉडल में कॉलम का नाम password_hash है तो नीचे user.hashed_password बदल देना
-    if not user or not verify_password(payload.password, user.hashed_password):
+    if not user or not verify_password(payload.password, user.password_hash):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid email or password",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    if not user.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="User account is inactive",
         )
 
     token = create_access_token(
-        subject=user.id,
-        extra_claims={"org_id": user.organization_id},
+        subject=str(user.id),
+        extra_claims={
+            "org_id": str(user.organization_id),
+            "role": user.role,
+        },
     )
     return TokenResponse(access_token=token)
