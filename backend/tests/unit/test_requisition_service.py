@@ -1,5 +1,7 @@
 
+from datetime import date, datetime
 from decimal import Decimal
+from zoneinfo import ZoneInfo
 
 import pytest
 from sqlalchemy import create_engine
@@ -12,6 +14,12 @@ from app.core.security import hash_password
 from app.models.organization import Organization
 from app.models.user import User
 from app.models.catalogue_item import CatalogueItem
+from app.models.department import Department
+from app.models.budget import (
+    Budget,
+    BudgetCategoryAllocation,
+    BudgetReservation,
+)
 from app.models.requisition import Requisition, RequisitionItem
 from app.schemas.requisition import (
     RequisitionCreate,
@@ -106,13 +114,75 @@ def another_requester(db_session, organization):
 
 
 @pytest.fixture
+def department(db_session, organization):
+    department = Department(
+        organization_id=organization.id,
+        name="Engineering",
+        code="ENG",
+        is_active=True,
+    )
+    db_session.add(department)
+    db_session.commit()
+    db_session.refresh(department)
+    return department
+
+
+@pytest.fixture
+def budget(db_session, organization, department):
+    today = datetime.now(ZoneInfo("Asia/Kolkata")).date()
+
+    start_year = (
+        today.year if today.month >= 4 else today.year - 1
+    )
+
+    budget = Budget(
+        organization_id=organization.id,
+        department_id=department.id,
+        financial_year_start=date(start_year, 4, 1),
+        financial_year_end=date(start_year + 1, 3, 31),
+        currency_code="INR",
+        total_allocated=Decimal("100000.00"),
+        total_reserved=Decimal("0.00"),
+        total_consumed=Decimal("0.00"),
+        is_active=True,
+    )
+    db_session.add(budget)
+    db_session.commit()
+    db_session.refresh(budget)
+    return budget
+
+
+@pytest.fixture
+def category_allocation(db_session, budget):
+    allocation = BudgetCategoryAllocation(
+        budget_id=budget.id,
+        category="office furniture",
+        allocated_amount=Decimal("50000.00"),
+        reserved_amount=Decimal("0.00"),
+        consumed_amount=Decimal("0.00"),
+    )
+    db_session.add(allocation)
+    db_session.commit()
+    db_session.refresh(allocation)
+    return allocation
+
+
+@pytest.fixture
 def service(db_session):
     return RequisitionService(db_session)
 
 
-def create_requisition(service, organization, requester):
+def create_requisition(
+    service,
+    organization,
+    requester,
+    department_id=None,
+):
     return service.create_requisition(
-        RequisitionCreate(title="Office Equipment"),
+        RequisitionCreate(
+            title="Office Equipment",
+            department_id=department_id,
+        ),
         organization.id,
         requester.id,
     )
@@ -137,6 +207,7 @@ def create_catalogue_item(db_session, organization):
 def create_item_payload():
     return RequisitionItemCreate(
         item_name="Office Chair",
+        category="Office Furniture",
         quantity=Decimal("2.000"),
         unit_of_measure="unit",
         estimated_unit_price=Decimal("100.00"),
@@ -266,6 +337,7 @@ def test_add_item_and_calculate_total(
 
     assert item is not None
     assert item.item_name == "Office Chair"
+    assert item.category == "office furniture"
     assert item.line_number == 1
     assert requisition.estimated_total == Decimal("236.00")
 
@@ -392,14 +464,89 @@ def test_delete_item_recalculates_total(
     assert requisition.estimated_total == Decimal("0.00")
 
 
+# Requisition Submission Tests
+
+
 def test_cannot_submit_empty_requisition(
     service,
     organization,
     requester,
+    department,
 ):
-    requisition = create_requisition(service, organization, requester)
+    requisition = create_requisition(
+        service,
+        organization,
+        requester,
+        department.id,
+    )
 
     with pytest.raises(ValueError, match="at least one item"):
+        service.submit_requisition(
+            requisition.id,
+            organization.id,
+            requester.id,
+        )
+
+
+def test_cannot_submit_requisition_without_department(
+    service,
+    organization,
+    requester,
+):
+    requisition = create_requisition(
+        service,
+        organization,
+        requester,
+    )
+
+    service.add_item(
+        requisition.id,
+        organization.id,
+        requester.id,
+        create_item_payload(),
+    )
+
+    with pytest.raises(
+        ValueError,
+        match="department must be assigned",
+    ):
+        service.submit_requisition(
+            requisition.id,
+            organization.id,
+            requester.id,
+        )
+
+
+def test_cannot_submit_item_without_category(
+    service,
+    organization,
+    requester,
+    department,
+    budget,
+):
+    requisition = create_requisition(
+        service,
+        organization,
+        requester,
+        department.id,
+    )
+
+    payload = RequisitionItemCreate(
+        item_name="Uncategorized Item",
+        quantity=Decimal("1.000"),
+        unit_of_measure="unit",
+        estimated_unit_price=Decimal("100.00"),
+        tax_rate=Decimal("0.00"),
+    )
+
+    service.add_item(
+        requisition.id,
+        organization.id,
+        requester.id,
+        payload,
+    )
+
+    with pytest.raises(ValueError, match="Category is required"):
         service.submit_requisition(
             requisition.id,
             organization.id,
@@ -412,8 +559,16 @@ def test_submit_requisition_with_items(
     service,
     organization,
     requester,
+    department,
+    budget,
+    category_allocation,
 ):
-    requisition = create_requisition(service, organization, requester)
+    requisition = create_requisition(
+        service,
+        organization,
+        requester,
+        department.id,
+    )
 
     service.add_item(
         requisition.id,
@@ -428,8 +583,138 @@ def test_submit_requisition_with_items(
         requester.id,
     )
 
+    db_session.refresh(budget)
+    db_session.refresh(category_allocation)
+
+    reservation = (
+        db_session.query(BudgetReservation)
+        .filter(
+            BudgetReservation.requisition_id == requisition.id,
+        )
+        .one()
+    )
+
     assert submitted.status == "submitted"
     assert submitted.submitted_at is not None
+    assert submitted.estimated_total == Decimal("236.00")
+
+    assert budget.total_reserved == Decimal("236.00")
+    assert category_allocation.reserved_amount == Decimal("236.00")
+
+    assert reservation.budget_id == budget.id
+    assert reservation.category_allocation_id == category_allocation.id
+    assert reservation.category == "office furniture"
+    assert reservation.amount == Decimal("236.00")
+    assert reservation.status == "reserved"
+
+
+def test_submission_fails_when_department_budget_is_insufficient(
+    db_session,
+    service,
+    organization,
+    requester,
+    department,
+    budget,
+    category_allocation,
+):
+    requisition = create_requisition(
+        service,
+        organization,
+        requester,
+        department.id,
+    )
+
+    service.add_item(
+        requisition.id,
+        organization.id,
+        requester.id,
+        create_item_payload(),
+    )
+
+    budget.total_allocated = Decimal("100.00")
+    db_session.commit()
+
+    with pytest.raises(
+        ValueError,
+        match="Insufficient department budget",
+    ):
+        service.submit_requisition(
+            requisition.id,
+            organization.id,
+            requester.id,
+        )
+
+    db_session.refresh(requisition)
+    db_session.refresh(budget)
+
+    assert requisition.status == "draft"
+    assert budget.total_reserved == Decimal("0.00")
+
+    assert (
+        db_session.query(BudgetReservation)
+        .filter(
+            BudgetReservation.requisition_id == requisition.id,
+        )
+        .count()
+        == 0
+    )
+
+
+def test_submission_fails_when_category_budget_is_insufficient(
+    db_session,
+    service,
+    organization,
+    requester,
+    department,
+    budget,
+    category_allocation,
+):
+    requisition = create_requisition(
+        service,
+        organization,
+        requester,
+        department.id,
+    )
+
+    service.add_item(
+        requisition.id,
+        organization.id,
+        requester.id,
+        create_item_payload(),
+    )
+
+    category_allocation.allocated_amount = Decimal("100.00")
+    db_session.commit()
+
+    with pytest.raises(
+        ValueError,
+        match="Insufficient budget for category",
+    ):
+        service.submit_requisition(
+            requisition.id,
+            organization.id,
+            requester.id,
+        )
+
+    db_session.refresh(requisition)
+    db_session.refresh(budget)
+    db_session.refresh(category_allocation)
+
+    assert requisition.status == "draft"
+    assert budget.total_reserved == Decimal("0.00")
+    assert category_allocation.reserved_amount == Decimal("0.00")
+
+    assert (
+        db_session.query(BudgetReservation)
+        .filter(
+            BudgetReservation.requisition_id == requisition.id,
+        )
+        .count()
+        == 0
+    )
+
+
+# Transaction Rollback Tests
 
 
 def test_failed_item_operation_rolls_back(
@@ -450,7 +735,10 @@ def test_failed_item_operation_rolls_back(
         fail_recalculation,
     )
 
-    with pytest.raises(RuntimeError, match="Simulated calculation failure"):
+    with pytest.raises(
+        RuntimeError,
+        match="Simulated calculation failure",
+    ):
         service.add_item(
             requisition.id,
             organization.id,
@@ -460,7 +748,9 @@ def test_failed_item_operation_rolls_back(
 
     item_count = (
         db_session.query(RequisitionItem)
-        .filter(RequisitionItem.requisition_id == requisition.id)
+        .filter(
+            RequisitionItem.requisition_id == requisition.id,
+        )
         .count()
     )
 

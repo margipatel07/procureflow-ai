@@ -1,4 +1,8 @@
 
+from datetime import datetime
+from decimal import Decimal
+from zoneinfo import ZoneInfo
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
@@ -11,6 +15,8 @@ from app.core.security import hash_password
 from app.main import app
 from app.models.organization import Organization
 from app.models.user import User
+from app.models.department import Department
+from app.models.budget import Budget
 
 
 @pytest.fixture
@@ -63,6 +69,65 @@ def organization(db_session):
     db_session.commit()
     db_session.refresh(org)
     return org
+
+
+@pytest.fixture
+def department(db_session, organization):
+    department = Department(
+        organization_id=organization.id,
+        name="Administration",
+        code="ADMIN",
+        description="Administration department",
+        is_active=True,
+    )
+    db_session.add(department)
+    db_session.commit()
+    db_session.refresh(department)
+    return department
+
+
+@pytest.fixture
+def budget(db_session, organization, department):
+    today = datetime.now(ZoneInfo("Asia/Kolkata")).date()
+
+    if today.month >= 4:
+        financial_year_start = today.replace(
+            month=4,
+            day=1,
+        )
+        financial_year_end = today.replace(
+            year=today.year + 1,
+            month=3,
+            day=31,
+        )
+    else:
+        financial_year_start = today.replace(
+            year=today.year - 1,
+            month=4,
+            day=1,
+        )
+        financial_year_end = today.replace(
+            month=3,
+            day=31,
+        )
+
+    budget = Budget(
+        organization_id=organization.id,
+        department_id=department.id,
+        financial_year_start=financial_year_start,
+        financial_year_end=financial_year_end,
+        currency_code="INR",
+        total_allocated=Decimal("100000.00"),
+        total_reserved=Decimal("0.00"),
+        total_consumed=Decimal("0.00"),
+        is_active=True,
+    )
+
+    db_session.add(budget)
+    db_session.commit()
+    db_session.refresh(budget)
+
+    return budget
 
 
 @pytest.fixture
@@ -132,16 +197,25 @@ def login_headers(client, user):
     }
 
 
-def create_requisition(client, headers):
+def create_requisition(
+    client,
+    headers,
+    department_id=None,
+):
+    payload = {
+        "title": "Office Equipment",
+        "description": "Equipment for employees",
+        "justification": "New employee onboarding",
+        "currency_code": "INR",
+    }
+
+    if department_id is not None:
+        payload["department_id"] = str(department_id)
+
     return client.post(
         "/api/v1/requisitions",
         headers=headers,
-        json={
-            "title": "Office Equipment",
-            "description": "Equipment for employees",
-            "justification": "New employee onboarding",
-            "currency_code": "INR",
-        },
+        json=payload,
     )
 
 
@@ -151,6 +225,7 @@ def create_item(client, headers, requisition_id):
         headers=headers,
         json={
             "item_name": "Office Chair",
+            "category": "Office Supplies",
             "quantity": "2.000",
             "unit_of_measure": "unit",
             "estimated_unit_price": "100.00",
@@ -338,8 +413,17 @@ def test_delete_requisition_item(client, auth_headers):
 # Submission Tests
 
 
-def test_cannot_submit_empty_requisition(client, auth_headers):
-    created = create_requisition(client, auth_headers)
+def test_cannot_submit_empty_requisition(
+    client,
+    auth_headers,
+    department,
+    budget,
+):
+    created = create_requisition(
+        client,
+        auth_headers,
+        department_id=department.id,
+    )
     requisition_id = created.json()["id"]
 
     response = client.post(
@@ -350,11 +434,25 @@ def test_cannot_submit_empty_requisition(client, auth_headers):
     assert response.status_code == 409
 
 
-def test_submit_requisition_with_items(client, auth_headers):
-    created = create_requisition(client, auth_headers)
+def test_submit_requisition_with_items(
+    client,
+    auth_headers,
+    department,
+    budget,
+):
+    created = create_requisition(
+        client,
+        auth_headers,
+        department_id=department.id,
+    )
     requisition_id = created.json()["id"]
 
-    create_item(client, auth_headers, requisition_id)
+    item_response = create_item(
+        client,
+        auth_headers,
+        requisition_id,
+    )
+    assert item_response.status_code == 201
 
     response = client.post(
         f"/api/v1/requisitions/{requisition_id}/submit",
@@ -369,11 +467,22 @@ def test_submit_requisition_with_items(client, auth_headers):
 def test_submitted_requisition_cannot_be_modified(
     client,
     auth_headers,
+    department,
+    budget,
 ):
-    created = create_requisition(client, auth_headers)
+    created = create_requisition(
+        client,
+        auth_headers,
+        department_id=department.id,
+    )
     requisition_id = created.json()["id"]
 
-    create_item(client, auth_headers, requisition_id)
+    item_response = create_item(
+        client,
+        auth_headers,
+        requisition_id,
+    )
+    assert item_response.status_code == 201
 
     submit_response = client.post(
         f"/api/v1/requisitions/{requisition_id}/submit",

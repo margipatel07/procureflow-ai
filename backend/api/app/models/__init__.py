@@ -6,6 +6,11 @@ from app.models.vendor import Vendor
 from app.models.catalogue_item import CatalogueItem, VendorCatalogueItem
 from app.models.requisition import Requisition, RequisitionItem
 from app.models.department import Department
+from app.models.budget import (
+    Budget,
+    BudgetCategoryAllocation,
+    BudgetReservation,
+)
 
 __all__ = [
     "Base",
@@ -17,4 +22,7 @@ __all__ = [
     "Requisition",
     "RequisitionItem",
     "Department",
+    "Budget",
+    "BudgetCategoryAllocation",
+    "BudgetReservation",
 ]

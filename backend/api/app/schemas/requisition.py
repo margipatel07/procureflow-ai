@@ -1,4 +1,3 @@
-
 from datetime import date, datetime
 from decimal import Decimal
 from typing import Literal
@@ -16,6 +15,7 @@ from pydantic import (
 
 
 class RequisitionCreate(BaseModel):
+    department_id: UUID | None = None
     title: str = Field(min_length=2, max_length=200)
     description: str | None = None
     justification: str | None = None
@@ -29,6 +29,7 @@ class RequisitionCreate(BaseModel):
 
 
 class RequisitionUpdate(BaseModel):
+    department_id: UUID | None = None
     title: str | None = Field(
         default=None,
         min_length=2,
@@ -65,6 +66,7 @@ class RequisitionResponse(BaseModel):
     id: UUID
     organization_id: UUID
     requester_id: UUID
+    department_id: UUID | None
     requisition_number: str
     title: str
     description: str | None
@@ -93,6 +95,10 @@ class RequisitionItemCreate(BaseModel):
     catalogue_item_id: UUID | None = None
     item_name: str = Field(min_length=2, max_length=200)
     description: str | None = None
+    category: str | None = Field(
+        default=None,
+        max_length=100,
+    )
     quantity: Decimal = Field(
         gt=0,
         max_digits=14,
@@ -126,6 +132,10 @@ class RequisitionItemUpdate(BaseModel):
         max_length=200,
     )
     description: str | None = None
+    category: str | None = Field(
+        default=None,
+        max_length=100,
+    )
     quantity: Decimal | None = Field(
         default=None,
         gt=0,
@@ -179,6 +189,7 @@ class RequisitionItemResponse(BaseModel):
     line_number: int
     item_name: str
     description: str | None
+    category: str | None
     quantity: Decimal
     unit_of_measure: str
     estimated_unit_price: Decimal

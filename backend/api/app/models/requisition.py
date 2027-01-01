@@ -25,6 +25,7 @@ if TYPE_CHECKING:
     from app.models.organization import Organization
     from app.models.user import User
     from app.models.catalogue_item import CatalogueItem
+    from app.models.department import Department
 
 
 class Requisition(Base):
@@ -60,6 +61,13 @@ class Requisition(Base):
         ForeignKey("users.id", ondelete="RESTRICT"),
         index=True,
         nullable=False,
+    )
+
+    department_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("departments.id", ondelete="RESTRICT"),
+        index=True,
+        nullable=True,
     )
 
     requisition_number: Mapped[str] = mapped_column(
@@ -128,6 +136,7 @@ class Requisition(Base):
 
     organization: Mapped["Organization"] = relationship()
     requester: Mapped["User"] = relationship()
+    department: Mapped["Department | None"] = relationship()
 
     items: Mapped[list["RequisitionItem"]] = relationship(
         back_populates="requisition",
@@ -186,6 +195,11 @@ class RequisitionItem(Base):
     item_name: Mapped[str] = mapped_column(
         String(200),
         nullable=False,
+    )
+
+    category: Mapped[str | None] = mapped_column(
+        String(100),
+        nullable=True,
     )
 
     description: Mapped[str | None] = mapped_column(
