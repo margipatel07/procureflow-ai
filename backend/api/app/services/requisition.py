@@ -21,6 +21,7 @@ from app.schemas.requisition import (
     RequisitionItemUpdate,
     RequisitionUpdate,
 )
+from app.services.approval_instance import create_approval_instance
 
 
 CENT = Decimal("0.01")
@@ -446,11 +447,25 @@ class RequisitionService:
 
                 self.db.add(reservation)
 
-            # Submit only after all budget validations pass.
+            # Update requisition submission fields.
 
             requisition.estimated_total = total_amount
             requisition.status = "submitted"
             requisition.submitted_at = datetime.now(timezone.utc)
+
+            # Create approval instance and snapshot all stages/approvers.
+            # This function does not commit. It participates in the
+            # same transaction as budget reservation and submission.
+
+            create_approval_instance(
+                db=self.db,
+                organization_id=organization_id,
+                requisition_id=requisition.id,
+                requester_id=requester_id,
+                department_id=requisition.department_id,
+            )
+
+            # Commit everything together.
 
             self.db.commit()
             self.db.refresh(requisition)

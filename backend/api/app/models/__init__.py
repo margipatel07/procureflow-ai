@@ -11,6 +11,15 @@ from app.models.budget import (
     BudgetCategoryAllocation,
     BudgetReservation,
 )
+from app.models.approval import (
+    ApprovalWorkflow,
+    ApprovalWorkflowStage,
+    ApprovalWorkflowStageApprover,
+    ApprovalInstance,
+    ApprovalStageInstance,
+    ApprovalAssignment,
+    ApprovalDecision,
+)
 
 __all__ = [
     "Base",
@@ -25,4 +34,11 @@ __all__ = [
     "Budget",
     "BudgetCategoryAllocation",
     "BudgetReservation",
+    "ApprovalWorkflow",
+    "ApprovalWorkflowStage",
+    "ApprovalWorkflowStageApprover",
+    "ApprovalInstance",
+    "ApprovalStageInstance",
+    "ApprovalAssignment",
+    "ApprovalDecision",
 ]
