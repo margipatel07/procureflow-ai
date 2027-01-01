@@ -20,6 +20,11 @@ from app.models.approval import (
     ApprovalAssignment,
     ApprovalDecision,
 )
+from app.models.rfq import (
+    RequestForQuotation,
+    RequestForQuotationItem,
+    RequestForQuotationVendor,
+)
 
 __all__ = [
     "Base",
@@ -41,4 +46,7 @@ __all__ = [
     "ApprovalStageInstance",
     "ApprovalAssignment",
     "ApprovalDecision",
+    "RequestForQuotation",
+    "RequestForQuotationItem",
+    "RequestForQuotationVendor",
 ]
