@@ -1,5 +1,4 @@
-
-from app.core.db import Base
+﻿from app.core.db import Base
 from app.models.organization import Organization
 from app.models.user import User
 from app.models.vendor import Vendor
@@ -25,6 +24,10 @@ from app.models.rfq import (
     RequestForQuotationItem,
     RequestForQuotationVendor,
 )
+from app.models.supplier_quotation import (
+    SupplierQuotation,
+    SupplierQuotationItem,
+)
 
 __all__ = [
     "Base",
@@ -49,4 +52,6 @@ __all__ = [
     "RequestForQuotation",
     "RequestForQuotationItem",
     "RequestForQuotationVendor",
+    "SupplierQuotation",
+    "SupplierQuotationItem",
 ]
