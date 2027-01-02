@@ -13,3 +13,4 @@ pytesseract==0.3.13
 Pillow==13.0.0
 pypdfium2==5.16.1
 python-multipart==0.0.37
+google-genai==2.31.0

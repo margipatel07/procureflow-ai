@@ -42,6 +42,12 @@ class Settings(BaseSettings):
     )
     tesseract_cmd: str = "tesseract"
 
+    # AI Provider
+    ai_provider: str = "gemini"
+    gemini_api_key: str | None = None
+    gemini_model: str = "gemini-2.5-flash"
+    ai_request_timeout_seconds: int = Field(default=30, gt=0, le=120)
+
     # JWT Security
     secret_key: str = Field(
         validation_alias="JWT_SECRET_KEY",
