@@ -64,3 +64,5 @@ __all__ = [
     "GoodsReceipt",
     "GoodsReceiptItem",
 ]
+
+from app.models.invoice import Invoice
