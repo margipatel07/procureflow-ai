@@ -33,6 +33,9 @@ from app.models.purchase_order import (
     PurchaseOrderItem,
 )
 from app.models.goods_receipt import GoodsReceipt, GoodsReceiptItem
+from app.models.invoice import Invoice
+from app.models.invoice_item import InvoiceItem
+from app.models.three_way_match import ThreeWayMatch
 
 __all__ = [
     "Base",
@@ -63,6 +66,7 @@ __all__ = [
     "PurchaseOrderItem",
     "GoodsReceipt",
     "GoodsReceiptItem",
+    "Invoice",
+    "InvoiceItem",
+    "ThreeWayMatch",
 ]
-
-from app.models.invoice import Invoice
