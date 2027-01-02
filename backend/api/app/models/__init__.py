@@ -1,4 +1,4 @@
-﻿from app.core.db import Base
+from app.core.db import Base
 from app.models.organization import Organization
 from app.models.user import User
 from app.models.vendor import Vendor
@@ -28,6 +28,10 @@ from app.models.supplier_quotation import (
     SupplierQuotation,
     SupplierQuotationItem,
 )
+from app.models.purchase_order import (
+    PurchaseOrder,
+    PurchaseOrderItem,
+)
 
 __all__ = [
     "Base",
@@ -54,4 +58,6 @@ __all__ = [
     "RequestForQuotationVendor",
     "SupplierQuotation",
     "SupplierQuotationItem",
+    "PurchaseOrder",
+    "PurchaseOrderItem",
 ]
