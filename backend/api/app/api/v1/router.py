@@ -13,6 +13,7 @@ from app.api.v1 import (
     supplier_quotations,
     quotation_comparisons,
     purchase_orders,
+    goods_receipts,
 )
 
 api_router = APIRouter(prefix="/api/v1")
@@ -29,3 +30,4 @@ api_router.include_router(rfqs.router)
 api_router.include_router(supplier_quotations.router)
 api_router.include_router(quotation_comparisons.router)
 api_router.include_router(purchase_orders.router)
+api_router.include_router(goods_receipts.router)

@@ -32,6 +32,7 @@ from app.models.purchase_order import (
     PurchaseOrder,
     PurchaseOrderItem,
 )
+from app.models.goods_receipt import GoodsReceipt, GoodsReceiptItem
 
 __all__ = [
     "Base",
@@ -60,4 +61,6 @@ __all__ = [
     "SupplierQuotationItem",
     "PurchaseOrder",
     "PurchaseOrderItem",
+    "GoodsReceipt",
+    "GoodsReceiptItem",
 ]
