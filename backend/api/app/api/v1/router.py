@@ -18,6 +18,7 @@ from app.api.v1 import (
     invoice_items,
     three_way_matches,
     ai_copilot,
+    supplier_risk,
 )
 from app.api.v1.finance_approvals import router as finance_approvals_router
 
@@ -41,3 +42,4 @@ api_router.include_router(invoice_items.router)
 api_router.include_router(three_way_matches.router)
 api_router.include_router(finance_approvals_router)
 api_router.include_router(ai_copilot.router)
+api_router.include_router(supplier_risk.router)
