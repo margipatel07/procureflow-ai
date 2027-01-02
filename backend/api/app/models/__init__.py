@@ -1,3 +1,4 @@
+﻿
 from app.core.db import Base
 from app.models.organization import Organization
 from app.models.user import User
@@ -28,14 +29,15 @@ from app.models.supplier_quotation import (
     SupplierQuotation,
     SupplierQuotationItem,
 )
-from app.models.purchase_order import (
-    PurchaseOrder,
-    PurchaseOrderItem,
-)
+from app.models.purchase_order import PurchaseOrder, PurchaseOrderItem
 from app.models.goods_receipt import GoodsReceipt, GoodsReceiptItem
 from app.models.invoice import Invoice
 from app.models.invoice_item import InvoiceItem
 from app.models.three_way_match import ThreeWayMatch
+from app.models.finance_approval import (
+    FinanceApproval,
+    FinanceApprovalDecision,
+)
 
 __all__ = [
     "Base",
@@ -69,4 +71,6 @@ __all__ = [
     "Invoice",
     "InvoiceItem",
     "ThreeWayMatch",
+    "FinanceApproval",
+    "FinanceApprovalDecision",
 ]

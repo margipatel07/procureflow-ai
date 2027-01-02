@@ -1,9 +1,10 @@
-from decimal import Decimal, ROUND_HALF_UP
+﻿from decimal import Decimal, ROUND_HALF_UP
 from uuid import UUID
 
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
+from app.models.finance_approval import FinanceApproval
 from app.models.goods_receipt import GoodsReceipt, GoodsReceiptItem
 from app.models.invoice import Invoice
 from app.models.invoice_item import InvoiceItem
@@ -41,6 +42,17 @@ class ThreeWayMatchingService:
             raise LookupError("Invoice not found.")
         return invoice
 
+    def _ensure_not_finance_decided(self, invoice_id: UUID) -> None:
+        finance_approval = (
+            self.db.query(FinanceApproval.id)
+            .filter(FinanceApproval.invoice_id == invoice_id)
+            .first()
+        )
+        if finance_approval is not None:
+            raise ValueError(
+                "Invoice cannot be modified or matched after a finance decision."
+            )
+
     def replace_invoice_items(
         self,
         invoice_id: UUID,
@@ -48,6 +60,8 @@ class ThreeWayMatchingService:
         items: list,
     ) -> Invoice:
         invoice = self._get_invoice(invoice_id, organization_id, lock=True)
+
+        self._ensure_not_finance_decided(invoice.id)
 
         if invoice.purchase_order_id is None:
             raise ValueError("Invoice must be linked to a purchase order.")
@@ -153,6 +167,8 @@ class ThreeWayMatchingService:
         matched_by_id: UUID,
     ) -> ThreeWayMatch:
         invoice = self._get_invoice(invoice_id, organization_id, lock=True)
+
+        self._ensure_not_finance_decided(invoice.id)
 
         if invoice.purchase_order_id is None:
             raise ValueError("Invoice is not linked to a purchase order.")

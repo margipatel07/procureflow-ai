@@ -1,4 +1,4 @@
-from fastapi import APIRouter
+﻿from fastapi import APIRouter
 
 from app.api.v1 import (
     health,
@@ -18,6 +18,7 @@ from app.api.v1 import (
     invoice_items,
     three_way_matches,
 )
+from app.api.v1.finance_approvals import router as finance_approvals_router
 
 api_router = APIRouter(prefix="/api/v1")
 
@@ -37,3 +38,4 @@ api_router.include_router(goods_receipts.router)
 api_router.include_router(invoices.router)
 api_router.include_router(invoice_items.router)
 api_router.include_router(three_way_matches.router)
+api_router.include_router(finance_approvals_router)
