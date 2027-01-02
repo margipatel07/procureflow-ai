@@ -10,6 +10,7 @@ from app.api.v1.departments import router as departments_router
 from app.api.v1.approvals import router as approvals_router
 from app.api.v1.rfqs import router as rfqs_router
 from app.api.v1.supplier_quotations import router as supplier_quotations_router
+from app.api.v1.quotation_comparisons import router as quotation_comparisons_router
 
 api_router = APIRouter(prefix="/api/v1")
 
@@ -23,3 +24,4 @@ api_router.include_router(departments_router)
 api_router.include_router(approvals_router)
 api_router.include_router(rfqs_router)
 api_router.include_router(supplier_quotations_router)
+api_router.include_router(quotation_comparisons_router)
